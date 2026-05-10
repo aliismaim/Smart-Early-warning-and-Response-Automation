@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTRA - Smart Early-warning and Response Automation</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body>
+
+    <script>
+    const clientId = "Bibol" + Math.random().toString(16).substr(2, 8);
+    const host = 'wss://elevenicict.cloud.shiftr.io:443';
+    const options = {
+    keepalive: 30,
+    clientId : clientId,
+    username : "elevenicict",
+    password : "sSRd12kVvesHiHcY",
+    protocolId: 'MQTT',
+    protocolVersion: 4,
+    clean: false,
+    reconnectPeriod: 1000,
+    connectTimeout: 3000, 
+  
+  };
+
+    console.log('Menghubungkan ke Broker');
+    const client = mqtt.connect(host, options);
+
+    client.on('connect', () => {
+    console.log('Client connected : ' + clientId);
+    document.getElementById("status").innerHTML = "Terhubung";
+    document.getElementById("status").style.color = "blue";
+});
+
+    client.subscribe('ismuy/#', { qos: 1 });
+    client.on('message', function (topic, data) {
+
+    if(topic == "ismuy/suhu"){
+      document.getElementById("monitorTemp").innerHTML= data;
+    } 
+    if(topic == "ismuy/lembab"){
+      document.getElementById("monitorHumidity").innerHTML= data;
+    }    
+    if(topic == "ismuy/mq"){
+      document.getElementById("monitorMQ").innerHTML= data;
+    } 
+    if(topic == "ismuy/gempa"){
+      document.getElementById("monitorGempa").innerHTML= data;
+    } 
+  });
+    </script>
+
+    <!-- ==================== LOGIN PAGE ==================== -->
+    <div id="page-login" class="login-page active">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <h1>🔐 SENTRA</h1>
+                    <p>Smart IoT Monitoring System</p>
+                </div>
+
+                <form id="loginForm" class="login-form">
+                    <div class="form-group">
+                        <label for="username">👤 Username</label>
+                        <input type="text" id="username" placeholder="Masukkan username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">🔑 Password</label>
+                        <input type="password" id="password" placeholder="Masukkan password" required>
+                    </div>
+
+                    <div class="form-group remember-me">
+                        <input type="checkbox" id="rememberMe">
+                        <label for="rememberMe">Ingat saya</label>
+                    </div>
+
+                    <button type="submit" class="btn-login">Login</button>
+                </form>
+
+                <div id="loginError" class="login-error" style="display: none;"></div>
+
+                <div class="login-footer">
+                    <p>Demo User:</p>
+                    <small>Username: <strong>admin</strong></small><br>
+                    <small>Password: <strong>12345</strong></small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div id="app-container" style="display: none;">
+        
+        <!-- SIDEBAR -->
+        <div class="sidebar" id="sidebar"> 
+            <div class="sidebar-header">
+                <h2>SENTRA</h2>
+                <p>Smart IoT Monitor</p>
+                
+                <!-- User Info -->
+                <div class="user-info">
+                    <p>👤 <span id="usernameSidebar">User</span></p>
+                    <button id="logoutBtn" class="btn-logout">Logout</button>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <span class="icon">📊</span> Dashboard
+                </a>
+                <a href="#monitor" class="nav-item" data-page="monitor">
+                    <span class="icon">🔍</span> Monitor
+                </a>
+                <a href="#history" class="nav-item" data-page="history">
+                    <span class="icon">📈</span> History
+                </a>
+                <a href="#settings" class="nav-item" data-page="settings">
+                    <span class="icon">⚙️</span> Settings
+                </a>
+                <a href="#users" class="nav-item" data-page="users">
+                    <span class="icon">👥</span> Users
+                </a>
+            </nav>
+
+            <!-- Theme Toggle -->
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            
+            <!-- TOP NAVBAR -->
+            <div class="navbar">
+                <div class="navbar-left">
+                    <button class="toggle-sidebar" id="toggleSidebar">☰</button>
+                    <h1>Dashboard</h1>
+                </div>
+                <div class="navbar-right">
+                    <div class="connection-status" id="connectionStatus">
+                        <span class="status-dot disconnected"></span>
+                        <span class="status-text">Disconnected</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENT AREA -->
+            <div class="content">
+
+                <!-- ========== PAGE: DASHBOARD ========== -->
+                <div id="page-dashboard" class="page active">
+                    <div class="header-section">
+                        <h2>Status Sensor Real-time</h2>
+                        <p>Monitoring suhu, kelembapan, gas, air, gempa, dan keamanan</p>
+                    </div>
+
+                    <!-- Security Banner -->
+                    <div class="security-banner" id="securityBanner">
+                        <h3>🔐 Status Keamanan</h3>
+                        <div class="security-status" id="securityStatus">
+                            <span class="security-badge safe">AMAN</span>
+                        </div>
+                    </div>
+
+                    <!-- Sensor Cards Row 1: Suhu, Kelembapan, Gas -->
+                    <div class="sensor-cards">
+                        <!-- Temperature Card -->
+                        <div class="sensor-card temperature-card">
+                            <div class="card-header">
+                                <h3>🌡️ Suhu</h3>
+                                <span class="card-unit" id="monitorTemp">°C</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="gauge-container">
+                                    <div class="gauge" id="temperatureGauge">
+                                        <canvas id="tempChart"></canvas>
+                                    </div>
+                                    <div class="gauge-value" id="tempValue">--</div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <p id="tempStatus" class="status-badge normal">Normal</p>
+                                <small id="tempTime">--:--</small>
+                            </div>
+                        </div>
+
+                        <!-- Humidity Card -->
+                        <div class="sensor-card humidity-card">
+                            <div class="card-header">
+                                <h3>💧 Kelembapan</h3>
+                                <span class="card-unit">%</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="gauge-container">
+                                    <div class="gauge" id="humidityGauge">
+                                        <canvas id="humidityChart"></canvas>
+                                    </div>
+                                    <div class="gauge-value" id="humidityValue">--</div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <p id="humidityStatus" class="status-badge normal">Normal</p>
+                                <small id="humidityTime">--:--</small>
+                            </div>
+                        </div>
+
+                        <!-- MQ Gas Card -->
+                        <div class="sensor-card mq-card">
+                            <div class="card-header">
+                                <h3>💨 Gas (MQ)</h3>
+                                <span class="card-unit">ppm</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="gauge-container">
+                                    <div class="gauge" id="mqGauge">
+                                        <canvas id="mqChart"></canvas>
+                                    </div>
+                                    <div class="gauge-value" id="mqValue">--</div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <p id="mqStatus" class="status-badge normal">Normal</p>
+                                <small id="mqTime">--:--</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sensor Cards Row 2: Water Level & Earthquake -->
+                    <div class="sensor-cards">
+                        <!-- Water Level Card -->
+                        <div class="sensor-card water-level-card">
+                            <div class="card-header">
+                                <h3>💧 Water Level</h3>
+                                <span class="card-unit">cm</span>
+                            </div>
+                            <div class="card-body stats-layout">
+                                <div class="stat-item">
+                                    <span class="stat-label">Saat Ini</span>
+                                    <span class="stat-value" id="waterCurrent">--</span>
+                                </div>
+                                <div class="stat-separator">|</div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Min</span>
+                                    <span class="stat-value" id="waterMin">--</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Max</span>
+                                    <span class="stat-value" id="waterMax">--</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Rata-rata</span>
+                                    <span class="stat-value" id="waterAvg">--</span>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <p id="waterStatus" class="status-badge normal">Normal</p>
+                                <small id="waterTime">--:--</small>
+                            </div>
+                        </div>
+
+                        <!-- Earthquake Card (DIPERBAIKI) -->
+                        <div class="sensor-card earthquake-card">
+                            <div class="card-header">
+                                <h3>📍 Gempa Bumi</h3>
+                                <span class="card-unit">SR</span>
+                            </div>
+                            <div class="card-body earthquake-body">
+                                <div class="earthquake-gauge">
+                                    <div class="earthquake-value-large" id="earthquakeMag">--</div>
+                                    <div class="earthquake-label">Magnitude</div>
+                                </div>
+                                <div class="earthquake-stats">
+                                    <div class="eq-stat">
+                                        <span class="eq-stat-label">Frekuensi</span>
+                                        <span class="eq-stat-value" id="monitorGempa">--</span>
+                                    </div>
+                                    <div class="eq-stat">
+                                        <span class="eq-stat-label">Intensitas</span>
+                                        <span class="eq-stat-value" id="earthquakeInt">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <p id="earthquakeStatus" class="status-badge normal">Normal</p>
+                                <small id="earthquakeTime">--:--</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alert Section -->
+                    <div class="alert-section" id="alertSection" style="display: none;">
+                        <h3>⚠️ Alert</h3>
+                        <div class="alert-list" id="alertList"></div>
+                    </div>
+
+                    <!-- Chart Section -->
+                    <div class="chart-section">
+                        <h3>📈 Grafik 24 Jam Terakhir</h3>
+                        <div class="chart-container">
+                            <canvas id="historyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== PAGE: MONITOR ========== -->
+                <div id="page-monitor" class="page">
+                    <div class="header-section">
+                        <h2>Monitor Detail</h2>
+                    </div>
+
+                    <div class="monitor-grid">
+                        <div class="monitor-card">
+                            <h4>🌡️ Suhu Saat Ini</h4>
+                            <div class="monitor-value" id="monitorTemp">--°C</div>
+                            <div class="monitor-range">
+                                <small>Min: <span id="minTemp">--</span>°C</small>
+                                <small>Max: <span id="maxTemp">--</span>°C</small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>💧 Kelembapan Saat Ini</h4>
+                            <div class="monitor-value" id="monitorHumidity">--%</div>
+                            <div class="monitor-range">
+                                <small>Min: <span id="minHumidity">--</span>%</small>
+                                <small>Max: <span id="maxHumidity">--</span>%</small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>💨 Gas (MQ)</h4>
+                            <div class="monitor-value" id="monitorMQ">--ppm</div>
+                            <div class="monitor-range">
+                                <small>Min: <span id="minMQ">--</span>ppm</small>
+                                <small>Max: <span id="maxMQ">--</span>ppm</small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>💧 Level Air</h4>
+                            <div class="monitor-value" id="monitorWater">--cm</div>
+                            <div class="monitor-range">
+                                <small>Min: <span id="minWater">--</span>cm</small>
+                                <small>Max: <span id="maxWater">--</span>cm</small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>📍 Gempa Terakhir</h4>
+                            <div class="monitor-value" id="monitorEarthquake">--SR</div>
+                            <div class="monitor-range">
+                                <small>Total Kejadian: <span id="earthquakeCount">--</span></small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>🔐 Status Keamanan</h4>
+                            <div class="monitor-value" id="monitorSecurity">--</div>
+                            <div class="monitor-range">
+                                <small>Last Check: <span id="securityTime">--:--</span></small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>📡 Status Koneksi</h4>
+                            <div class="monitor-value" id="connectionInfo">Offline</div>
+                            <div class="monitor-range">
+                                <small>Last Update: <span id="lastUpdate">--:--</span></small>
+                            </div>
+                        </div>
+
+                        <div class="monitor-card">
+                            <h4>📊 Total Data</h4>
+                            <div class="monitor-value" id="totalData">0</div>
+                            <div class="monitor-range">
+                                <small>Data Points Recorded</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== PAGE: HISTORY ========== -->
+                <div id="page-history" class="page">
+                    <div class="header-section">
+                        <h2>History Data</h2>
+                        <div class="history-controls">
+                            <button id="exportBtn" class="btn btn-primary">📥 Export CSV</button>
+                            <button id="clearBtn" class="btn btn-danger">🗑️ Clear Data</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Waktu</th>
+                                    <th>Suhu (°C)</th>
+                                    <th>Kelembapan (%)</th>
+                                    <th>Gas (ppm)</th>
+                                    <th>Air (cm)</th>
+                                    <th>Gempa (SR)</th>
+                                    <th>Keamanan</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTable">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: #999;">Tidak ada data</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ========== PAGE: SETTINGS ========== -->
+                <div id="page-settings" class="page">
+                    <div class="header-section">
+                        <h2>Pengaturan</h2>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="settings-card">
+                            <h3>🌡️ Batas Suhu</h3>
+                            <div class="settings-input">
+                                <label>Min (°C)</label>
+                                <input type="number" id="minTempThreshold" value="15" min="0" max="50">
+                            </div>
+                            <div class="settings-input">
+                                <label>Max (°C)</label>
+                                <input type="number" id="maxTempThreshold" value="35" min="0" max="50">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>💧 Batas Kelembapan</h3>
+                            <div class="settings-input">
+                                <label>Min (%)</label>
+                                <input type="number" id="minHumidityThreshold" value="30" min="0" max="100">
+                            </div>
+                            <div class="settings-input">
+                                <label>Max (%)</label>
+                                <input type="number" id="maxHumidityThreshold" value="85" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>💨 Batas Gas (MQ)</h3>
+                            <div class="settings-input">
+                                <label>Min (ppm)</label>
+                                <input type="number" id="minMQThreshold" value="0" min="0" max="1000">
+                            </div>
+                            <div class="settings-input">
+                                <label>Max (ppm)</label>
+                                <input type="number" id="maxMQThreshold" value="500" min="0" max="1000">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>💧 Batas Level Air</h3>
+                            <div class="settings-input">
+                                <label>Min (cm)</label>
+                                <input type="number" id="minWaterThreshold" value="20" min="0" max="200">
+                            </div>
+                            <div class="settings-input">
+                                <label>Max (cm)</label>
+                                <input type="number" id="maxWaterThreshold" value="150" min="0" max="200">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>📍 Batas Gempa</h3>
+                            <div class="settings-input">
+                                <label>Max Magnitude (SR)</label>
+                                <input type="number" id="maxEarthquakeThreshold" value="5.0" min="0" max="10" step="0.1">
+                            </div>
+                            <div class="settings-input">
+                                <label>Max Frekuensi (kali/jam)</label>
+                                <input type="number" id="maxEarthquakeFreqThreshold" value="10" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>📡 Koneksi ESP32</h3>
+                            <div class="settings-input">
+                                <label>WebSocket URL</label>
+                                <input type="text" id="wsUrl" value="ws://localhost:8080" placeholder="ws://localhost:8080">
+                            </div>
+                            <button id="connectBtn" class="btn btn-primary">Hubungkan</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card full-width">
+                        <h3>💾 Data Storage</h3>
+                        <p>Data disimpan di localStorage browser. Total data: <strong id="storageSize">0</strong> entries</p>
+                        <button id="saveSettingsBtn" class="btn btn-success">💾 Simpan Pengaturan</button>
+                    </div>
+                </div>
+
+                <!-- ========== PAGE: USERS ========== -->
+                <div id="page-users" class="page">
+                    <div class="header-section">
+                        <h2>Manajemen User & Login History</h2>
+                    </div>
+
+                    <!-- Users Table -->
+                    <div class="users-section">
+                        <h3>👥 Daftar User</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Username</th>
+                                        <th>Email</th>
+                                        <th>Terdaftar Sejak</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTable">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: #999;">Tidak ada user</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Login History Table -->
+                    <div class="users-section">
+                        <h3>📋 History Login</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Username</th>
+                                        <th>Waktu Login</th>
+                                        <th>Status</th>
+                                        <th>IP/Device</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="loginHistoryTable">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: #999;">Tidak ada history</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script src="web.js"></script>
+</body>
+</html>
